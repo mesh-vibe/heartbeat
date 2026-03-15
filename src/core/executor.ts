@@ -64,7 +64,7 @@ export async function executeTask(
 
   if (task.queueOnly) {
     const { addPrompt } = await import("meshvibe-prompt-queue");
-    addPrompt(task.prompt);
+    addPrompt(task.prompt, "high");
     const finishedAt = new Date().toISOString();
     const durationMs = new Date(finishedAt).getTime() - new Date(startedAt).getTime();
     logger.info(`Task queued: ${task.name}`, { durationMs });

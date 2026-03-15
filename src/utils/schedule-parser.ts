@@ -16,8 +16,8 @@ export function parseSchedule(input: string): Schedule {
     return { type: "interval", intervalMs: value * unit };
   }
 
-  // "every day at HH:MM" or "daily at HH:MM"
-  const dailyAtMatch = s.match(/^(?:every\s+day|daily)\s+at\s+(\d{1,2}):(\d{2})$/);
+  // "every day at HH:MM" or "daily at HH:MM" (also without "at")
+  const dailyAtMatch = s.match(/^(?:every\s+day|daily)\s+(?:at\s+)?(\d{1,2}):(\d{2})$/);
   if (dailyAtMatch) {
     const hours = parseInt(dailyAtMatch[1], 10);
     const minutes = parseInt(dailyAtMatch[2], 10);
@@ -34,6 +34,6 @@ export function parseSchedule(input: string): Schedule {
   }
 
   throw new Error(
-    `Invalid schedule: "${input}". Expected: "every beat", "every N hours", "daily", or "daily at HH:MM".`
+    `Invalid schedule: "${input}". Expected: "every beat", "every N hours", "daily", "daily at HH:MM", or "daily HH:MM".`
   );
 }

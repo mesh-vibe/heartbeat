@@ -120,4 +120,28 @@ describe("loadTasks", () => {
     expect(tasks).toHaveLength(1);
     expect(tasks[0].name).toBe("active");
   });
+
+  it("skips tasks with invalid config without crashing", async () => {
+    await writeFile(
+      join(tmpDir, "config.md"),
+      "---\nheartbeat: 30m\n---\n"
+    );
+    await writeFile(
+      join(tmpDir, "good-task.md"),
+      "---\nschedule: every beat\nenabled: true\n---\nDo good things.\n"
+    );
+    await writeFile(
+      join(tmpDir, "bad-task.md"),
+      "---\nschedule: whenever I feel like it\nenabled: true\n---\nThis will fail to parse.\n"
+    );
+    await writeFile(
+      join(tmpDir, "another-good-task.md"),
+      "---\nschedule: daily 09:00\nenabled: true\n---\nDo more good things.\n"
+    );
+
+    const tasks = await loadTasks();
+    expect(tasks).toHaveLength(2);
+    const names = tasks.map((t) => t.name).sort();
+    expect(names).toEqual(["another-good-task", "good-task"]);
+  });
 });

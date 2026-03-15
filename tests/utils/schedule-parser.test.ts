@@ -53,6 +53,27 @@ describe("parseSchedule", () => {
     });
   });
 
+  it("parses 'daily 09:00' (without 'at')", () => {
+    expect(parseSchedule("daily 09:00")).toEqual({
+      type: "daily-at",
+      atTime: "09:00",
+    });
+  });
+
+  it("parses 'every day 14:30' (without 'at')", () => {
+    expect(parseSchedule("every day 14:30")).toEqual({
+      type: "daily-at",
+      atTime: "14:30",
+    });
+  });
+
+  it("parses 'Daily 8:00' (single-digit hour, no 'at')", () => {
+    expect(parseSchedule("Daily 8:00")).toEqual({
+      type: "daily-at",
+      atTime: "08:00",
+    });
+  });
+
   it("is case insensitive", () => {
     expect(parseSchedule("Every Beat")).toEqual({ type: "every-beat" });
     expect(parseSchedule("DAILY")).toEqual({ type: "daily" });

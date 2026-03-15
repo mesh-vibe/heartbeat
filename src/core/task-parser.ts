@@ -6,6 +6,7 @@ import type { Task, ClaudeConfig } from "../types/index.js";
 import { parseSchedule } from "../utils/schedule-parser.js";
 import { parseDuration } from "../utils/duration-parser.js";
 import { heartbeatDir } from "../utils/paths.js";
+import { logger } from "../utils/logger.js";
 
 function resolveDir(raw?: string): string {
   if (!raw) return homedir();
@@ -55,9 +56,15 @@ export async function loadTasks(): Promise<Task[]> {
 
   const tasks: Task[] = [];
   for (const file of taskFiles) {
-    const task = await parseTaskFile(join(dir, file));
-    if (task.enabled) {
-      tasks.push(task);
+    try {
+      const task = await parseTaskFile(join(dir, file));
+      if (task.enabled) {
+        tasks.push(task);
+      }
+    } catch (err) {
+      logger.error(`Failed to parse task file ${file}, skipping`, {
+        error: (err as Error).message,
+      });
     }
   }
   return tasks;
