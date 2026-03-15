@@ -7,6 +7,7 @@ import { HistoryManager } from "../../core/history-manager.js";
 import { sendNotification } from "../../core/notify.js";
 import { lockPath } from "../../utils/paths.js";
 import { logger } from "../../utils/logger.js";
+import { emitEvent } from "../../utils/eventlog.js";
 
 async function acquireLock(): Promise<boolean> {
   const lp = lockPath();
@@ -70,12 +71,39 @@ export async function tick(): Promise<void> {
       tasks: dueTasks.map((t) => t.name),
     });
 
+    emitEvent("heartbeat.beat.started", {
+      tasksdue: dueTasks.length,
+      tasks: dueTasks.map((t) => t.name),
+    });
+
     const results = await executeTasks(dueTasks, config);
+
+    let successes = 0;
+    let failures = 0;
 
     for (const { entry } of results) {
       await historyManager.writeEntry(entry);
       await sendNotification(entry, config.notify);
+
+      if (entry.status === "success") {
+        successes++;
+      } else {
+        failures++;
+        emitEvent("heartbeat.task.failed", {
+          task: entry.taskName,
+          status: entry.status,
+          exitCode: entry.exitCode,
+          durationMs: entry.durationMs,
+          error: entry.stderr.slice(0, 500),
+        });
+      }
     }
+
+    emitEvent("heartbeat.beat.completed", {
+      tasksRun: results.length,
+      successes,
+      failures,
+    });
 
     const cleaned = await historyManager.cleanup(config.history_retentionMs);
     if (cleaned > 0) {

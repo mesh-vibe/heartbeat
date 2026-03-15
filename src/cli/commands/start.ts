@@ -4,6 +4,7 @@ import { tick } from "./tick.js";
 import { writeDaemonState, readDaemonState, isProcessRunning, clearDaemonState } from "../../utils/daemon.js";
 import { logger } from "../../utils/logger.js";
 import { msUntilNextTick } from "../../utils/tick-align.js";
+import { emitEvent } from "../../utils/eventlog.js";
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -44,6 +45,11 @@ export async function start(
   const waitMs = msUntilNextTick(config.heartbeatMs);
   const nextTick = new Date(Date.now() + waitMs);
   console.log(`Daemon started (PID ${process.pid}), interval: ${config.heartbeat}, next tick: ${nextTick.toLocaleTimeString()}`);
+
+  emitEvent("heartbeat.started", {
+    pid: process.pid,
+    interval: config.heartbeat,
+  });
 
   // Handle shutdown signals
   let running = true;
