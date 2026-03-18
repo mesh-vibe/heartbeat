@@ -95,7 +95,7 @@ export async function tick(): Promise<void> {
           exitCode: entry.exitCode,
           durationMs: entry.durationMs,
           error: entry.stderr.slice(0, 500),
-        });
+        }, entry.traceId);
       }
     }
 

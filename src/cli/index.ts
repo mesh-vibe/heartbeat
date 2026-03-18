@@ -18,7 +18,7 @@ const program = new Command();
 program
   .name("heartbeat")
   .description("Global scheduled task runner for Claude Code (~/.heartbeat/)")
-  .version("0.1.0");
+  .version("0.1.1");
 
 program
   .command("init")
