@@ -1,8 +1,10 @@
 import { spawn, execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import pLimit from "p-limit";
 import type { Task, HeartbeatConfig, HistoryEntry } from "../types/index.js";
 import { sanitizeArgs } from "../utils/safety.js";
 import { logger } from "../utils/logger.js";
+import { emitEvent } from "../utils/eventlog.js";
 
 export interface ExecutionResult {
   entry: HistoryEntry;
@@ -61,6 +63,9 @@ export async function executeTask(
   config: HeartbeatConfig
 ): Promise<ExecutionResult> {
   const startedAt = new Date().toISOString();
+  const traceId = randomUUID();
+
+  emitEvent("heartbeat.task.started", { task: task.name }, traceId);
 
   if (task.queueOnly) {
     const { addPrompt } = await import("meshvibe-prompt-queue");
@@ -78,6 +83,7 @@ export async function executeTask(
         exitCode: 0,
         stdout: "Queued to prompt-queue",
         stderr: "",
+        traceId,
       },
     };
   }
@@ -112,6 +118,7 @@ export async function executeTask(
         exitCode: null,
         stdout: "",
         stderr: (err as Error).message,
+        traceId,
       },
     };
   }
@@ -124,7 +131,7 @@ export async function executeTask(
       cwd: task.dir,
       signal: ac.signal,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, CLAUDECODE: undefined, ANTHROPIC_API_KEY: undefined, ...taskEnv },
+      env: { ...process.env, CLAUDECODE: undefined, ANTHROPIC_API_KEY: undefined, ...taskEnv, MESH_TRACE_ID: traceId },
     });
 
     let stdout = "";
@@ -158,6 +165,7 @@ export async function executeTask(
         stderr: stderr.slice(-10_000),
         ...(turnsUsed !== undefined && { turnsUsed }),
         ...(maxTurnsReached && { maxTurnsReached }),
+        traceId,
       };
 
       if (code === 0) {
@@ -184,6 +192,7 @@ export async function executeTask(
         exitCode: null,
         stdout: stdout.slice(-10_000),
         stderr: isTimeout ? `Task timed out after ${task.timeout}` : err.message,
+        traceId,
       };
 
       logger.error(`Task error: ${task.name}`, { error: err.message, isTimeout });

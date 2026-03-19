@@ -51,6 +51,7 @@ export interface HistoryEntry {
   stderr: string;
   turnsUsed?: number;
   maxTurnsReached?: boolean;
+  traceId?: string;
 }
 
 export interface DaemonState {
